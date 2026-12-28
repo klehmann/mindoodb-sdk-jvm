@@ -4,7 +4,7 @@ MindooDB is a database that people share: documents and files that are on the de
 through a server that cannot read them. This package has all of it for desktops and servers with Java, with its own small library inside. No other
 program has to run on the device, and no account with anybody is needed.
 
-> **Early version.** Version 0.0.5 is for trying it out. Names may still change.
+> **Early version.** Version 0.0.6 is for trying it out. Names may still change.
 
 MindooDB has the [Apache License 2.0](LICENSE): apps with it can be sold, and need not be open. `THIRD-PARTY.txt` has the licences of what is
 built in, such as SQLCipher. Apps have to show these to people, usually on a page "Licences".
@@ -27,7 +27,7 @@ dependencyResolutionManagement { repositories { mavenCentral(); maven(uri("mindo
 
 // build.gradle.kts
 plugins { kotlin("plugin.serialization") version "2.3.21" }
-dependencies { implementation("de.mindoo:mindoodb-jvm:0.0.5") }
+dependencies { implementation("de.mindoo:mindoodb-jvm:0.0.6") }
 ```
 
 ## First steps
@@ -70,6 +70,6 @@ With another directory it runs a second time, as another person: `./gradlew run 
 - The database runs inside of your process. Nothing else is started, and no port is opened unless you call `startDirect`.
 - Everything is a suspending function or a `Flow` and does its work on other threads. For Java write a small class in Kotlin that wraps the
   calls you need in `runBlocking` or `future`.
-- The jar has the libraries of all platforms, 65 MB together. At the start the one that is needed is written into the directory for
+- The jar has the libraries of all platforms, 66 MB together. At the start the one that is needed is written into the directory for
   temporary files, which must allow running it. If yours is mounted with `noexec`, set `-Djna.tmpdir` to another one.
 - From Java 24 on, start the program with `--enable-native-access=ALL-UNNAMED`, or Java prints a warning.
