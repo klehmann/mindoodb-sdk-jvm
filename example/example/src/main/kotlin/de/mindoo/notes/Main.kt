@@ -155,7 +155,7 @@ private fun Notes(store: NoteStore) {
                 TextButton(add, enabled = new.isNotBlank()) { Text("Add") }
             }
             LazyColumn(Modifier.fillMaxSize()) {
-                items(store.notes, { it.docId }) { note ->
+                items(store.notes, { it.id }) { note ->
                     ListItem(
                         { Text(note.fields.title, textDecoration = if (note.fields.done) TextDecoration.LineThrough else null) },
                         Modifier.animateItem().clickable { store.toggle(note) },

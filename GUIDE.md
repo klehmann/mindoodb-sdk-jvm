@@ -28,9 +28,9 @@ val list = team["shopping"]
         list.observe<Item>(sortBy = listOf(Sort.ascending("title")))
     }.collectAsState(emptyList())
     LazyColumn {
-        items(items, { it.docId }) { item ->
+        items(items, { it.id }) { item ->
             Text(item.fields.title, Modifier.clickable {
-                scope.launch { list.update(item.docId, fieldsOf("done" to true)) }
+                scope.launch { list.update(item.id, fieldsOf("done" to true)) }
             })
         }
     }
@@ -82,7 +82,7 @@ somebody who found the link. A request that came through a link for one person h
 ```kotlin
 for (request in team.joinRequests()) {
     println("${request.name} ${request.device} ${request.code}")
-    team.decide(request, accept = true)
+    team.decideRequest(request, accept = true)
 }
 ```
 
@@ -123,7 +123,7 @@ on it gets nothing any more, and what it has it keeps. If it was stolen, the adm
 itself, and can have the tenant deleted from it.
 
 ```kotlin
-phone.ownDevices().find { it.label == "Anna's tablet" }?.let { phone.remove(it) }
+phone.ownDevices().find { it.label == "Anna's tablet" }?.let { phone.removeOwnDevice(it) }
 phone.sync()
 ```
 
@@ -215,7 +215,7 @@ val text = Tenant.requestToJoin(directory, "Ben Miller/Acme", password, "Ben's p
 
 // Anna, who founded the tenant:
 val request = team.readRequest(text)
-if (userConfirmed(request.device, request.code)) team.decide(request, accept = true)
+if (userConfirmed(request.device, request.code)) team.decideRequest(request, accept = true)
 
 // Ben, once she did:
 val bens = Tenant.enter(directory, password, "https://db.example.com")
@@ -230,7 +230,7 @@ if (!tablet.isApproved()) show(tablet.deviceCode)
 
 // On the phone:
 phone.sync()
-for (device in phone.waitingDevices()) if (userConfirmed(device.label, device.code)) phone.decide(device, approve = true)
+for (device in phone.waitingDevices()) if (userConfirmed(device.label, device.code)) phone.decideDevice(device, approve = true)
 phone.sync()   // and then on the tablet
 ```
 
@@ -250,7 +250,7 @@ administration.setRule(AccessRule(AccessOperation.CHANGE, "notes", groups = list
 team.sync()
 
 // On every device: is the button there?
-if (team["notes"].can(AccessOperation.CHANGE, note.docId)) showEditButton()
+if (team["notes"].can(AccessOperation.CHANGE, note.id)) showEditButton()
 ```
 
 - A rule can name people, groups, everybody, administrators and the author of a document. `*/Acme` means all whose name ends like that. Groups
@@ -271,6 +271,57 @@ team.sync()
 From then on the device gets nothing any more, and nothing new from it counts. What Ben wrote before stays. With `wipe` the device deletes the
 tenant when it connects next, and its `sync` fails with a message that says so. A device that never connects again keeps what it has.
 `members()` shows both for each device, also for those that people took back themselves, and `cancelWipe` changes your mind.
+
+### Several administrators
+
+Whoever founded the tenant can make other people administrators, each at one device with a key of its own. They can do all that the founder
+can, but not make others administrators or decide which servers are trusted. Ben asks, and Anna gives it to him:
+
+```kotlin
+val request = ben.administration.requestToBeAdmin("Ben's laptop", password)
+
+val asked = anna.administration.readAdminRequest(request)                // asked.code: the same as on Ben's screen?
+anna.administration.addAdmin(request)
+anna.sync()                                                              // and then Ben
+
+val admin = anna.administration.admins().first()
+anna.administration.endAdmin(admin, lastDay)                             // without a date: at once
+```
+
+What somebody did as administrator stays when their time is over. `resumeAdmin` gives it back. This is not
+[the same key at several devices](#an-administrator-with-more-than-one-device), which is for the founder alone.
+
+### What administrators can do besides
+
+|  |  |
+| --- | --- |
+| erase documents everywhere | `purge("notes", ids)` |
+| allow only some databases | `setAllowedDatabases(listOf("notes"))` |
+| trust another server | `trustServer(url)` |
+
+- **`purge` is for good.** `delete` leaves the history, so that `undelete` works. `purge` erases documents with their history and files, here
+  at once, and on the server and all other devices with their next sync. Nothing brings them back. `purges` has what was erased.
+- **Allowed databases.** Without a list, everybody can start a database by writing to it. With one, everybody, also administrators, can only
+  open and sync those.
+- **Trusted servers** are those whose word counts for when something was written, see
+  [`confirmed`](#as-it-was-and-at-the-same-time). `publish` adds the server of the tenant.
+
+### Apps, databases and services for people
+
+`provisioning` has what administrators decide for the programs of the others. MindooDB Haven follows it, and your program can, too. Here all
+in the group Sales get a database without looking for it:
+
+```kotlin
+val sales = Audience(groups = listOf("Sales"))
+team.provisioning.publishSyncSetup(SyncSetup("sales", databases = listOf("customers"), audience = sales))
+
+// At the start, on every device:
+val mine = team.provisioning.myDatabases()
+team.sync(*mine.map { it.database }.toTypedArray())
+```
+
+`publishApp` and `myApps` do the same for apps, `setService` and `service` for language models, calls and event pages. No server enforces
+any of this: use [rights](#groups-rights-and-people-who-leave) for what people must not see or do.
 
 ### Sync, and how far it is
 
@@ -294,7 +345,7 @@ do not need it any more.
 
 ```kotlin
 team.startDirect("Anna's phone")
-for (device in team.devices().filter { it.isNearby }) team.sync("shopping", device = device)
+for (device in team.devices().filter { it.isNearby }) team.syncWith(device, "shopping")
 ```
 
 The rules of the tenant hold here too: a device only hands out what the other person may read, and only takes what they may write.
@@ -314,7 +365,8 @@ And in the sections below: [find words](#words), [find what means the same](#nea
 [categories with totals](#categories-and-totals), also
 [across tenants](#across-tenants), [join documents](#documents-that-belong-together),
 [the history of a document](#history), [try out changes](#drafts),
-[documents only for some people](#only-for-some-people), [copies](#copies-and-documents-in-a-file),
+[documents only for some people](#only-for-some-people), [links for guests](#links-for-guests),
+[copies](#copies-and-documents-in-a-file),
 [earlier states and conflicts](#as-it-was-and-at-the-same-time), [attach files](#files-that-travel-with-your-documents),
 [where the data is, and in which format](#your-data-on-the-device), [another password](#the-password).
 
@@ -382,7 +434,7 @@ in the index of the device.
 ```kotlin
 db.enableSearch("title", files = true)
 db.readFiles { file ->
-    if (file.mimeType == "application/pdf") wordsOfPdf(db.readFile(file.docId, file.attachmentId)) else null
+    if (file.mimeType == "application/pdf") wordsOfPdf(db.readFile(file.docId, file.id)) else null
 }
 val hits = db.search("invoice")
 ```
@@ -479,7 +531,7 @@ val part = people.view(byCountry, ViewPage(allOpen = true, from = JsonPrimitive(
 Finding them does not read the rest of the view.
 
 ```kotlin
-val found = people.search("tea", 200).map { it.docId }
+val found = people.search("tea", 200).map { it.id }
 val page = people.view(byCountry, ViewPage(allOpen = true, ids = found))
 ```
 
@@ -687,7 +739,7 @@ sections use the same changes: a document as it was after one of them, and a who
 ```kotlin
 // 50 at a time, the oldest first
 val history = db.history(id)
-for (change in history.changes) println("${Date(change.at)} ${change.by} ${change.kind}")
+for (change in history.changes) println("${change.date} ${change.by} ${change.kind}")
 // null at the end, or for the next page: history(id, from = more)
 val more = history.next
 ```
@@ -716,7 +768,7 @@ Each changed document comes once and as it is now, also deleted ones.
 var place = settings.getString("place", null)                               // null the first time: all documents
 do {
     val changed = db.changedDocuments<Film>(place)
-    for (film in changed.docs) if (film.deleted) remove(film.docId) else save(film.docId, film.fields!!)
+    for (film in changed.docs) if (film.deleted) remove(film.id) else save(film.id, film.fields!!)
     place = changed.next
     settings.edit().putString("place", place).apply()
 } while (changed.more)
@@ -752,6 +804,42 @@ val people = notes.readers(id)                   // null for a document without 
 
 Whoever creates it is always one of them, so `readers: []` is for this person alone. `removeReaders` keeps what comes from now on from
 somebody; what they have, they keep. If all readers lose their keys for good, nobody can open the document again.
+
+#### A key for a group of documents
+
+With readers, each document has its own list. If the same people read many documents, give them a key, which has one list for all of them.
+Only administrators can make one, but it stays closed even to them if they are not among the people:
+
+```kotlin
+team.keys.create("board", "The board", people = listOf("Ben Miller/Acme"))
+notes.create(fieldsOf("title" to "New office"), key = "board")
+team.keys.setForDatabase("minutes", "board")                     // for all new documents there
+```
+
+The person at this device always has it, too. `share` gives it to somebody else, who can then also read what was written before. `unshare`
+takes it back: their devices delete it, and what the others write from then on has a new one. `setForDatabase` needs limits, see
+[`setAccess`](#groups-rights-and-people-who-leave).
+
+### Links for guests
+
+Somebody who is not in the tenant can read one document, or hand some in, with a link and a PIN. An administrator allows it once:
+
+```kotlin
+team.guests.setAccess(GuestAccess())                             // at most 90 days and 25 MB for a link
+val made = team.guests.createReadLink("reports", id, name = "Anna Smith", pin = pin, days = 14, limit = 5)
+
+// The guest, without a tenant:
+val content = Guests.open(made.link, pin)
+println("${content.fields["title"]} ${content.files.size}")
+```
+
+- **The link has the key**, so the server cannot read what it hands out. Put it after the `#` of an address of yours: browsers do not send
+  that part. Send the PIN another way.
+- **A read link shows a copy** of the document and its files as they are now. Later changes do not get into it.
+- **`createUploadLink`** is for the other direction. What guests hand in with `Guests.send` gets into a database whose name starts with
+  `gfolders_`, readable only for you and the readers you name.
+- **`usage`** asks the server how often a link was used, `revoke` ends it at once. After too many wrong PINs a link is locked until
+  `setPin`. The guest gets `GuestRefused` then, with the attempts that are left.
 
 ### Copies, and documents in a file
 
@@ -843,8 +931,9 @@ pieces, and only a few MB of it are in memory.
 
 |  |  |
 | --- | --- |
-| Add a file from disk | `addFile(doc, file, mimeType)` |
-| Add what comes piece by piece | `addFile(doc, pieces, …)` |
+| Add a file from disk | `addFileFrom(doc, file, mimeType)` |
+| Add what is in memory | `addFile(doc, bytes, …)` |
+| Add what comes piece by piece | `addFileStream(doc, pieces, …)` |
 | Add more at the end | `appendToFile(doc, id, pieces)` |
 | Read all of it | `readFile(doc, id)` |
 | Read here and there | `openFile(doc, id).read(start, count)` |
@@ -855,7 +944,7 @@ Bytes in the middle of a file cannot be replaced. Add the new version and remove
 ### A photo
 
 ```kotlin
-val id = trips.addFile(trip, File("tram.jpg"), "image/jpeg")
+val id = trips.addFileFrom(trip, File("tram.jpg"), "image/jpeg")
 val bytes = trips.readFile(trip, id)
 val image = ImageIO.read(bytes.inputStream())
 ```
@@ -865,7 +954,7 @@ val image = ImageIO.read(bytes.inputStream())
 It never lies unencrypted on the disk. If the connection breaks, nothing of the file stays.
 
 ```kotlin
-trips.addFile(trip, piecesOf { URL(address).openStream() }, "application/pdf", "map.pdf")
+trips.addFileStream(trip, piecesOf { URL(address).openStream() }, "application/pdf", "map.pdf")
 ```
 
 ### A video that can be wound forward
@@ -942,8 +1031,8 @@ name and the address of the server.
 Leave the files to MindooDB. Another program that writes to them would break the chain of signed changes, and their layout may change with
 a version.
 
-`create` and `askToJoin` can also keep the store without SQLCipher (`storage`, *plain* or *files*), so that MindooDB for Node.js can open it
-too. Documents and files are encrypted then as well, but their ids, times and authors can be read.
+`create` and `askToJoin` can also keep the store without SQLCipher (`storage`, *plain* or *files*), so that programs with the npm package
+`mindoodb` can open it too. Documents and files are encrypted then as well, but their ids, times and authors can be read.
 
 ### The password
 

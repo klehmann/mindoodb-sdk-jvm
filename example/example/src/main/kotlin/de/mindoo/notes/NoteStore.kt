@@ -121,14 +121,14 @@ class NoteStore(private val dir: File) {
         list = with { it[DB].observe<Note>(found, order).collect { rows -> notes = rows } }
     }
     fun add(title: String) = with { it[DB].create(Note(title, author = author)) }
-    fun toggle(note: Doc<Note>) = with { it[DB].update(note.docId, fieldsOf("done" to !note.fields.done)) }
-    fun delete(note: Doc<Note>) = with { it[DB].delete(note.docId) }
+    fun toggle(note: Doc<Note>) = with { it[DB].update(note.id, fieldsOf("done" to !note.fields.done)) }
+    fun delete(note: Doc<Note>) = with { it[DB].delete(note.id) }
     private fun checkDevices() = with {
         unapproved = if (it.isApproved()) null else it.deviceCode
         devices = it.waitingDevices()
     }
     fun decide(device: OwnDevice, approve: Boolean) = with {
-        it.decide(device, approve)
+        it.decideDevice(device, approve)
         checkDevices()
     }
 
@@ -153,7 +153,7 @@ class NoteStore(private val dir: File) {
     private suspend fun syncNearby(t: Tenant) {
         status = "Not synced"
         for (device in t.devices().filter { it.isNearby }) try {
-            t.sync(DB, device = device)
+            t.syncWith(device, DB)
             status = "Synced with ${device.label}"
         } catch (e: MindooException) {
             System.err.println("sync with ${device.label}: ${e.message}")
