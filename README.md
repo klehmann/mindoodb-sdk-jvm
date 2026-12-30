@@ -4,7 +4,7 @@ MindooDB is a database that people share: documents and files that are on the de
 through a server that cannot read them. This package has all of it for desktops and servers with Java, with its own small library inside. No other
 program has to run on the device, and no account with anybody is needed.
 
-> **Early version.** Version 0.0.7 is for trying it out. Names may still change.
+> **Early version.** Version 0.0.8 is for trying it out. Names may still change.
 
 MindooDB has the [Apache License 2.0](LICENSE): apps with it can be sold, and need not be open. `THIRD-PARTY.txt` has the licences of what is
 built in, such as SQLCipher. Apps have to show these to people, usually on a page "Licences".
@@ -27,7 +27,7 @@ dependencyResolutionManagement { repositories { mavenCentral(); maven(uri("mindo
 
 // build.gradle.kts
 plugins { kotlin("plugin.serialization") version "2.3.21" }
-dependencies { implementation("de.mindoo:mindoodb-jvm:0.0.7") }
+dependencies { implementation("de.mindoo:mindoodb-jvm:0.0.8") }
 ```
 
 ## First steps
@@ -48,7 +48,7 @@ list.create(Item("Milk"))
 list.observe<Item>(sortBy = listOf(Sort.ascending("title"))).collect { println(it.size) }   // now and after every change
 ```
 
-**[The guide](GUIDE.md)** goes on from here: a list in Compose, a second person, sync, search, views, files, drafts.
+**[The guide](GUIDE.md)** goes on from here: a list in Compose, a second person, sync, search, views, files, drafts, history, agents.
 
 ## The example
 

@@ -5,7 +5,7 @@ plugins {
     id("org.jetbrains.compose")
 }
 dependencies {
-    implementation("de.mindoo:mindoodb-jvm:0.0.7")
+    implementation("de.mindoo:mindoodb-jvm:0.0.8")
     implementation(compose.desktop.currentOs)
     implementation("org.jetbrains.compose.material3:material3:1.9.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.10.2")
