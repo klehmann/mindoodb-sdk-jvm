@@ -52,11 +52,11 @@
         {
           "name": "mindoodb-jvm-0.0.8.jar",
           "url": "mindoodb-jvm-0.0.8.jar",
-          "size": 68422206,
-          "sha512": "0d58875e3f91e1c6c6837b24f39f419114a5b7130903fbab770b342507156b2457e32c23946db5cfce36880e2262acc0b9aefc07fa264b0b79641575096ccc22",
-          "sha256": "328c5fa66287c2b730474f041d48455942d3de541073260e517ea6e6fc442305",
-          "sha1": "bbf04699e4ceb14c7723d08cc9e92331e940b59e",
-          "md5": "9aff9ded2ef7e1e7a3380b0a0de8d091"
+          "size": 68411730,
+          "sha512": "fc2aed785c0e16af3ef922fbcf6224041a77e6e26988c76a07a3726e712150eb1d697da374d3674466f06584111092bff1f29ffac80117ba1bceab1d4b4d6296",
+          "sha256": "93dfcf93435bae63c98fa27e843daa07894840e04b02bd34e681dc30b96c8b56",
+          "sha1": "ef9e174cdaef9af798e4802411f53f8b3e90836a",
+          "md5": "772ad8f1ebd64743acf78d436bb86b1c"
         }
       ]
     },
@@ -105,11 +105,11 @@
         {
           "name": "mindoodb-jvm-0.0.8.jar",
           "url": "mindoodb-jvm-0.0.8.jar",
-          "size": 68422206,
-          "sha512": "0d58875e3f91e1c6c6837b24f39f419114a5b7130903fbab770b342507156b2457e32c23946db5cfce36880e2262acc0b9aefc07fa264b0b79641575096ccc22",
-          "sha256": "328c5fa66287c2b730474f041d48455942d3de541073260e517ea6e6fc442305",
-          "sha1": "bbf04699e4ceb14c7723d08cc9e92331e940b59e",
-          "md5": "9aff9ded2ef7e1e7a3380b0a0de8d091"
+          "size": 68411730,
+          "sha512": "fc2aed785c0e16af3ef922fbcf6224041a77e6e26988c76a07a3726e712150eb1d697da374d3674466f06584111092bff1f29ffac80117ba1bceab1d4b4d6296",
+          "sha256": "93dfcf93435bae63c98fa27e843daa07894840e04b02bd34e681dc30b96c8b56",
+          "sha1": "ef9e174cdaef9af798e4802411f53f8b3e90836a",
+          "md5": "772ad8f1ebd64743acf78d436bb86b1c"
         }
       ]
     },
